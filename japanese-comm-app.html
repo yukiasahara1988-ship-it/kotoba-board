@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ことばボード</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ことばボード">
+<meta name="theme-color" content="#6c5ce7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Kosugi+Maru&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #FFF8F0;
+  --shadow: 0 5px 18px rgba(0,0,0,0.14);
+  --radius: 20px;
+}
+
+body {
+  font-family: 'Kosugi Maru', sans-serif;
+  background: var(--bg);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse at 15% 85%, #ffb3b355 0%, transparent 45%),
+    radial-gradient(ellipse at 85% 15%, #b3d4ff44 0%, transparent 45%),
+    radial-gradient(ellipse at 50% 50%, #c9f7c955 0%, transparent 55%);
+}
+
+/* ══════════════════════════════
+   TOP: 表示エリア
+══════════════════════════════ */
+#display-area {
+  background: #fff;
+  border-radius: 22px;
+  margin: 10px 12px 6px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  box-shadow: 0 2px 14px rgba(0,0,0,0.09);
+  border: 3px solid #d6eaff;
+  flex-shrink: 0;
+}
+#display-text {
+  flex: 1;
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  color: #2d3436;
+  letter-spacing: 0.06em;
+  min-height: 1.3em;
+  word-break: break-all;
+  line-height: 1.3;
+}
+#display-text .cursor {
+  display: inline-block;
+  width: 3px; height: 1em;
+  background: #5c7cfa;
+  margin-left: 3px;
+  animation: blink 1s step-end infinite;
+  vertical-align: text-bottom;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.top-btns { display: flex; gap: 8px; flex-shrink: 0; }
+.top-btn {
+  border: none; cursor: pointer;
+  border-radius: 14px; padding: 9px 15px;
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: 1rem; font-weight: 700;
+  color: #fff;
+  box-shadow: var(--shadow);
+  transition: transform 0.1s;
+  white-space: nowrap;
+}
+.top-btn:active { transform: scale(0.91); }
+#btn-bs  { background: linear-gradient(135deg,#74b9ff,#0984e3); font-size:1.3rem; padding:9px 14px; }
+#btn-clear { background: linear-gradient(135deg,#ff7675,#d63031); }
+#btn-speak { background: linear-gradient(135deg,#a29bfe,#6c5ce7); }
+
+/* ══════════════════════════════
+   よく使うフレーズ行
+══════════════════════════════ */
+#quick-area {
+  display: flex;
+  gap: 8px;
+  margin: 0 12px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+#quick-area::-webkit-scrollbar { display: none; }
+.quick-btn {
+  border: none; cursor: pointer;
+  border-radius: 22px; padding: 6px 18px;
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: 1rem; font-weight: 700;
+  white-space: nowrap; flex-shrink: 0;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.13);
+  transition: transform 0.1s;
+}
+.quick-btn:active { transform: scale(0.92); }
+.phrase-btn  { background: linear-gradient(135deg,#fdcb6e,#e17055); }
+#btn-add-phrase { background: linear-gradient(135deg,#55efc4,#00b894); }
+
+/* ══════════════════════════════
+   メインキーボードエリア
+══════════════════════════════ */
+#keyboard-area {
+  flex: 1;
+  padding: 0 12px 10px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── STEP 1: 行選択グリッド ── */
+#step-row {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 10px;
+}
+.row-mod-btn {
+  font-size: clamp(1rem, 2.2vw, 1.6rem) !important;
+  line-height: 1.2;
+}
+
+.row-sel-btn {
+  border: none; cursor: pointer;
+  border-radius: var(--radius);
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: clamp(1.4rem, 3.5vw, 2.6rem);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 3px 6px rgba(0,0,0,0.22);
+  box-shadow: var(--shadow);
+  transition: transform 0.12s, filter 0.12s;
+  position: relative;
+  overflow: hidden;
+}
+.row-sel-btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(255,255,255,0.28) 0%, transparent 55%);
+  pointer-events: none;
+  border-radius: var(--radius);
+}
+.row-sel-btn:active { transform: scale(0.91); filter: brightness(0.9); }
+
+/* ── STEP 2: かな選択 ── */
+#step-kana {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+#step-kana.visible { display: flex; }
+
+#kana-top {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 戻るボタン */
+#btn-back {
+  border: none; cursor: pointer;
+  border-radius: var(--radius);
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: clamp(1rem, 2.2vw, 1.5rem);
+  font-weight: 700;
+  background: linear-gradient(135deg,#636e72,#b2bec3);
+  color: #fff;
+  padding: 0 16px;
+  box-shadow: var(--shadow);
+  transition: transform 0.1s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#btn-back:active { transform: scale(0.91); }
+
+/* かな5ボタン + 修飾パネル */
+#kana-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.kana-btn {
+  border: none; cursor: pointer;
+  border-radius: var(--radius);
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: clamp(1.6rem, 4.5vw, 3.2rem);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 3px 7px rgba(0,0,0,0.2);
+  box-shadow: var(--shadow);
+  transition: transform 0.12s, filter 0.12s;
+  position: relative;
+  overflow: hidden;
+}
+.kana-btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(255,255,255,0.26) 0%, transparent 55%);
+  pointer-events: none;
+}
+.kana-btn.empty { opacity: 0; pointer-events: none; }
+.kana-btn:active { transform: scale(0.90); filter: brightness(0.88); }
+
+/* 修飾パネル（右端） */
+#mod-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: clamp(72px, 9vw, 110px);
+  flex-shrink: 0;
+}
+.mod-btn {
+  flex: 1;
+  border: none; cursor: pointer;
+  border-radius: 16px;
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: clamp(0.8rem, 1.5vw, 1.05rem);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  box-shadow: var(--shadow);
+  line-height: 1.25;
+  transition: transform 0.1s, opacity 0.2s;
+}
+.mod-btn:active { transform: scale(0.90); }
+.mod-btn.off { opacity: 0.28; pointer-events: none; }
+
+/* ══════════════════════════════
+   モーダル
+══════════════════════════════ */
+#modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.48); z-index: 200;
+  align-items: center; justify-content: center;
+}
+#modal-overlay.open { display: flex; }
+#modal {
+  background: #fff; border-radius: 24px;
+  padding: 28px 32px; width: min(92vw,460px);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.24);
+  text-align: center;
+}
+#modal h2 { font-size: 1.35rem; margin-bottom: 16px; color: #2d3436; }
+#modal input {
+  width: 100%; font-size: 1.2rem;
+  padding: 10px 14px; border-radius: 12px;
+  border: 2px solid #a29bfe;
+  font-family: 'Kosugi Maru', sans-serif;
+  margin-bottom: 16px; outline: none;
+}
+.modal-row { display: flex; gap: 12px; justify-content: center; }
+.m-btn {
+  border: none; cursor: pointer;
+  border-radius: 14px; padding: 10px 30px;
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: 1.1rem; font-weight: 700; color: #fff;
+  box-shadow: var(--shadow);
+}
+#modal-ok     { background: linear-gradient(135deg,#6c5ce7,#a29bfe); }
+#modal-cancel { background: linear-gradient(135deg,#b2bec3,#636e72); }
+
+/* リップル */
+.ripple {
+  position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,0.55);
+  transform: scale(0);
+  animation: rpl 0.42s linear;
+  pointer-events: none;
+}
+@keyframes rpl { to { transform: scale(4.5); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<!-- 表示エリア -->
+<div id="display-area">
+  <div id="display-text"><span class="cursor"></span></div>
+  <div class="top-btns">
+    <button class="top-btn" id="btn-bs">⌫</button>
+    <button class="top-btn" id="btn-clear">🗑 けす</button>
+    <button class="top-btn" id="btn-speak">🔊 よむ</button>
+  </div>
+</div>
+
+<!-- よく使うフレーズ -->
+<div id="quick-area">
+  <button class="quick-btn" id="btn-add-phrase">＋ とうろく</button>
+</div>
+
+<!-- キーボードエリア -->
+<div id="keyboard-area">
+
+  <!-- STEP1: 行選択 -->
+  <div id="step-row"></div>
+
+  <!-- STEP2: かな選択 -->
+  <div id="step-kana">
+    <div id="kana-top">
+      <button id="btn-back">◀ もどる</button>
+      <div id="kana-grid"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- モーダル -->
+<div id="modal-overlay">
+  <div id="modal">
+    <h2>📝 フレーズをとうろくする</h2>
+    <input type="text" id="modal-input" placeholder="ことばをかいてね" maxlength="20">
+    <div class="modal-row">
+      <button class="m-btn" id="modal-ok">OK</button>
+      <button class="m-btn" id="modal-cancel">やめる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ データ ══
+const ROWS = [
+  { label:'あ行', kana:['あ','い','う','え','お'], color:'#ff6b6b', dark:'#e84343' },
+  { label:'か行', kana:['か','き','く','け','こ'], color:'#ff9f43', dark:'#e07c18' },
+  { label:'さ行', kana:['さ','し','す','せ','そ'], color:'#f9ca24', dark:'#c9a800', txtDark:true },
+  { label:'た行', kana:['た','ち','つ','て','と'], color:'#48dbfb', dark:'#18b4d4', txtDark:true },
+  { label:'な行', kana:['な','に','ぬ','ね','の'], color:'#1dd1a1', dark:'#12a87d' },
+  { label:'は行', kana:['は','ひ','ふ','へ','ほ'], color:'#a29bfe', dark:'#7c72f0' },
+  { label:'ま行', kana:['ま','み','む','め','も'], color:'#fd79a8', dark:'#e84d88' },
+  { label:'や行', kana:['や','(い)','ゆ','(え)','よ'], color:'#6c5ce7', dark:'#4c3db8',
+    kanaReal:['や',null,'ゆ',null,'よ'] },
+  { label:'ら行', kana:['ら','り','る','れ','ろ'], color:'#00cec9', dark:'#009d99' },
+  { label:'わ行', kana:['わ','(い)','(う)','(え)','ん'], color:'#e17055', dark:'#b84d30',
+    kanaReal:['わ',null,null,null,'ん'] },
+  { label:'スペース', kana:null, color:'#74b9ff', dark:'#0984e3', isSpace:true },
+  { label:'⌫', kana:null, color:'#636e72', dark:'#b2bec3', isBS:true },
+  { label:'小さく\nする', kana:null, color:'#6c5ce7', dark:'#4c3db8', isMod:'small' },
+  { label:'゛\nだく音', kana:null, color:'#e17055', dark:'#b84d30', isMod:'daku' },
+  { label:'゜\nはんだく', kana:null, color:'#00cec9', dark:'#009d99', isMod:'han' },
+];
+
+const SMALL = {
+  'あ':'ぁ','い':'ぃ','う':'ぅ','え':'ぇ','お':'ぉ',
+  'や':'ゃ','ゆ':'ゅ','よ':'ょ','つ':'っ','わ':'ゎ'
+};
+const DAKU = {
+  'か':'が','き':'ぎ','く':'ぐ','け':'げ','こ':'ご',
+  'さ':'ざ','し':'じ','す':'ず','せ':'ぜ','そ':'ぞ',
+  'た':'だ','ち':'ぢ','つ':'づ','て':'で','と':'ど',
+  'は':'ば','ひ':'び','ふ':'ぶ','へ':'べ','ほ':'ぼ','う':'ゔ'
+};
+const HAN = { 'は':'ぱ','ひ':'ぴ','ふ':'ぷ','へ':'ぺ','ほ':'ぽ' };
+
+// ══ 状態 ══
+let text = '';
+let lastKana = null;
+let phrases = JSON.parse(
+  localStorage.getItem('kb_phrases') ||
+  '["おはよう","ありがとう","おねがいします","はい","いいえ"]'
+);
+
+// ══ STEP1: 行ボタン生成 ══
+const modBtns = {}; // 修飾ボタン参照 'small'/'daku'/'han' -> btn
+const stepRow = document.getElementById('step-row');
+ROWS.forEach((row, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'row-sel-btn';
+  btn.textContent = row.label;
+  btn.style.background = `linear-gradient(148deg, ${row.color}, ${row.dark})`;
+  if (row.txtDark) btn.style.color = '#3d3400';
+  btn.addEventListener('click', e => {
+    ripple(e, btn);
+    if (row.isSpace) { addText('\u3000'); return; }
+    if (row.isBS) {
+      if (text.length) { text = [...text].slice(0,-1).join(''); renderText(); lastKana=null; updateMod(null); }
+      return;
+    }
+    if (row.isMod) {
+      if (row.isMod === 'small') replaceLast(SMALL[lastKana]);
+      if (row.isMod === 'daku')  replaceLast(DAKU[lastKana]);
+      if (row.isMod === 'han')   replaceLast(HAN[lastKana]);
+      return;
+    }
+    showKana(row);
+  });
+  if (row.isMod) btn.classList.add('row-mod-btn');
+  if (row.isMod) modBtns[row.isMod] = btn;
+  // 対応文字がないときは半透明に（updateModStep1で制御）
+  stepRow.appendChild(btn);
+});
+
+// ══ STEP2: かな表示 ══
+function showKana(row) {
+  document.getElementById('step-row').style.display = 'none';
+  const sk = document.getElementById('step-kana');
+  sk.classList.add('visible');
+
+  const grid = document.getElementById('kana-grid');
+  grid.innerHTML = '';
+  const realKana = row.kanaReal || row.kana;
+
+  for (let i = 0; i < 5; i++) {
+    const k = realKana[i] || null;
+    const btn = document.createElement('button');
+    btn.className = 'kana-btn' + (k ? '' : ' empty');
+    btn.style.background = `linear-gradient(148deg, ${row.color}, ${row.dark})`;
+    if (row.txtDark) btn.style.color = '#3d3400';
+    btn.textContent = k || '';
+    if (k) {
+      btn.addEventListener('click', e => {
+        ripple(e, btn);
+        lastKana = k;
+        addText(k);
+        updateMod(k);
+        goBack();
+      });
+    }
+    grid.appendChild(btn);
+  }
+  updateMod(null);
+}
+
+// ══ もどる ══
+function goBack() {
+  document.getElementById('step-kana').classList.remove('visible');
+  document.getElementById('step-row').style.display = '';
+}
+document.getElementById('btn-back').addEventListener('click', () => {
+  goBack(); lastKana = null; updateMod(null);
+});
+
+// ══ 修飾ボタン更新 ══
+
+function updateMod(k) {
+  if (modBtns.small) modBtns.small.style.opacity = (!k || !SMALL[k]) ? '0.28' : '1';
+  if (modBtns.small) modBtns.small.style.pointerEvents = (!k || !SMALL[k]) ? 'none' : '';
+  if (modBtns.daku)  modBtns.daku.style.opacity  = (!k || !DAKU[k])  ? '0.28' : '1';
+  if (modBtns.daku)  modBtns.daku.style.pointerEvents  = (!k || !DAKU[k])  ? 'none' : '';
+  if (modBtns.han)   modBtns.han.style.opacity   = (!k || !HAN[k])   ? '0.28' : '1';
+  if (modBtns.han)   modBtns.han.style.pointerEvents   = (!k || !HAN[k])   ? 'none' : '';
+}
+
+function replaceLast(c) {
+  if (!c) return;
+  const arr = [...text]; arr[arr.length-1] = c; text = arr.join('');
+  lastKana = c; renderText(); updateMod(c);
+  goBack();
+}
+
+// ══ テキスト ══
+function addText(c) { text += c; renderText(); }
+function renderText() {
+  document.getElementById('display-text').innerHTML =
+    text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+    '<span class="cursor"></span>';
+}
+document.getElementById('btn-bs').addEventListener('click', () => {
+  if (text.length) { text = [...text].slice(0,-1).join(''); renderText(); lastKana=null; updateMod(null); }
+});
+document.getElementById('btn-clear').addEventListener('click', () => {
+  text=''; renderText(); lastKana=null; updateMod(null);
+});
+document.getElementById('btn-speak').addEventListener('click', () => {
+  if (!text.trim()) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='ja-JP'; u.rate=0.88;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+});
+
+// ══ フレーズ ══
+function renderPhrases() {
+  document.querySelectorAll('.phrase-btn').forEach(b => b.remove());
+  const area = document.getElementById('quick-area');
+  const add  = document.getElementById('btn-add-phrase');
+  phrases.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quick-btn phrase-btn';
+    btn.textContent = p;
+    btn.addEventListener('click', () => { text += p; renderText(); });
+    btn.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (confirm(`「${p}」をけしますか？`)) {
+        phrases.splice(i, 1);
+        localStorage.setItem('kb_phrases', JSON.stringify(phrases));
+        renderPhrases();
+      }
+    });
+    area.insertBefore(btn, add);
+  });
+}
+document.getElementById('btn-add-phrase').addEventListener('click', () => {
+  document.getElementById('modal-input').value = text.trim();
+  document.getElementById('modal-overlay').classList.add('open');
+});
+document.getElementById('modal-ok').addEventListener('click', () => {
+  const v = document.getElementById('modal-input').value.trim();
+  if (v && !phrases.includes(v)) {
+    phrases.push(v);
+    localStorage.setItem('kb_phrases', JSON.stringify(phrases));
+    renderPhrases();
+  }
+  document.getElementById('modal-overlay').classList.remove('open');
+});
+document.getElementById('modal-cancel').addEventListener('click', () => {
+  document.getElementById('modal-overlay').classList.remove('open');
+});
+
+// ══ リップル ══
+function ripple(e, el) {
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  const rect = el.getBoundingClientRect();
+  const s = Math.max(rect.width, rect.height);
+  r.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX-rect.left-s/2}px;top:${e.clientY-rect.top-s/2}px`;
+  el.appendChild(r);
+  r.addEventListener('animationend', () => r.remove());
+}
+
+// ══ 初期化 ══
+renderText();
+renderPhrases();
+
+// ══ Service Worker登録（PWA） ══
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('SW registered'))
+      .catch(e => console.log('SW error:', e));
+  });
+}
+</script>
+</body>
+</html>
